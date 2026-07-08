@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "app",
+    "slug": "app",
+    "scheme": "app",
+    "platforms": ["ios", "android"],
+    "android": {
+      "package": "com.app.mobile"
+    },
+    "ios": {
+      "bundleIdentifier": "com.app.mobile"
+    }
+  }
+}

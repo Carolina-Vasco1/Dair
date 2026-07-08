@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ProcessingStatus {
+  PENDING
+  TRANSCRIBING
+  SUMMARIZING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id           String         @id @default(uuid())
+  email        String         @unique
+  passwordHash String
+  name         String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  audioRecords AudioRecord[]
+  refreshTokens RefreshToken[]
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model AudioRecord {
+  id           String           @id @default(uuid())
+  userId       String
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storageKey   String
+  storageUrl   String?
+  mimeType     String?
+  durationSec  Int?
+  category     String           @default("Otros") // 💡 ¡NUEVA COLUMNA AGREGADA!
+  status       ProcessingStatus @default(PENDING)
+  errorMessage String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  transcription Transcription?
+  summary      Summary?
+}
+
+model Transcription {
+  id        String   @id @default(uuid())
+  audioId   String   @unique
+  audio     AudioRecord @relation(fields: [audioId], references: [id], onDelete: Cascade)
+  rawText   String
+  language  String?
+  provider  String   @default("openai-whisper")
+  createdAt DateTime @default(now())
+}
+
+model Summary {
+  id               String      @id @default(uuid())
+  audioId          String      @unique
+  audio            AudioRecord @relation(fields: [audioId], references: [id], onDelete: Cascade)
+  executiveSummary String
+  keywords         String[]
+  conclusions      String[]
+  llmProvider      String      @default("claude")
+  tokensUsed       Int         @default(0)
+  createdAt        DateTime    @default(now())
+}
